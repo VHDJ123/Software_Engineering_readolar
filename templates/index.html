@@ -91,7 +91,7 @@
 <!-- ── Scan Banner ── -->
 <div id="scan-banner">
   <i class="ti ti-refresh" id="scan-spinner" aria-hidden="true"></i>
-  <span id="scan-banner-text">Bibliothek wird gescannt…</span>
+  <span id="scan-banner-text">音乐库 wird gescannt…</span>
 </div>
 
 <!-- ── Body ── -->
@@ -252,7 +252,7 @@
     <div class="sidebar-scan">
       <button id="btn-library" onclick="openLibraryManager()">
         <i class="ti ti-library"></i>
-        <span>Bibliothek</span>
+        <span>音乐库</span>
       </button>
       <button id="btn-monitor" onclick="openMonitor()">
         <i class="ti ti-activity-heartbeat"></i>
@@ -266,7 +266,7 @@
       <div id="wartung-panel">
         <button id="btn-scan">
           <i class="ti ti-refresh"></i>
-          <span data-i18n="scan_lib">Bibliothek scannen</span>
+          <span data-i18n="scan_lib">音乐库 scannen</span>
         </button>
         <button id="btn-bpm-tag" title="BPM aus Datei-Tags lesen und DB aktualisieren (schnell)">
           <i class="ti ti-music-bolt"></i>
@@ -411,7 +411,7 @@
           <input type="range" id="play-view-volume" min="0" max="1" step="0.02" value="0.8" aria-label="Lautstärke">
         </div>
         <div class="play-view-actions">
-          <button class="play-view-icon-btn" id="play-view-library" type="button" title="Radio beenden und Bibliothek anzeigen" aria-label="Radio beenden und Bibliothek anzeigen" style="display:none">
+          <button class="play-view-icon-btn" id="play-view-library" type="button" title="Radio beenden und 音乐库 anzeigen" aria-label="Radio beenden und 音乐库 anzeigen" style="display:none">
             <i class="ti ti-library"></i>
           </button>
           <button class="play-view-icon-btn" id="play-view-love" type="button" title="Bei Last.fm liken" aria-label="Bei Last.fm liken" style="display:none">
@@ -912,17 +912,17 @@
 <div id="library-modal" class="modal-backdrop" style="z-index:10001" onclick="if(event.target===this)closeLibraryManager()">
   <div class="modal-box" style="width:min(560px,96vw)">
     <div class="modal-head">
-      <div class="modal-title"><i class="ti ti-library" style="color:var(--accent)"></i> Bibliothek</div>
-      <button class="modal-close" onclick="closeLibraryManager()" aria-label="Bibliothek schließen">✕</button>
+      <div class="modal-title"><i class="ti ti-library" style="color:var(--accent)"></i> 音乐库</div>
+      <button class="modal-close" onclick="closeLibraryManager()" aria-label="音乐库 schließen">✕</button>
     </div>
 
     <div class="lib-section">
-      <div class="lib-section-label">Aktuelle Bibliothek</div>
+      <div class="lib-section-label">Aktuelle 音乐库</div>
       <div id="lib-current-path">–</div>
     </div>
 
     <div class="lib-section" id="lib-switch-section" style="display:none">
-      <div class="lib-section-label">Bibliothek wechseln</div>
+      <div class="lib-section-label">音乐库 wechseln</div>
       <div class="lib-row">
         <select id="lib-switch-select" class="radio-select"></select>
         <button id="btn-lib-switch" class="radio-secondary-btn">Wechseln</button>
@@ -930,7 +930,7 @@
     </div>
 
     <div class="lib-section">
-      <div class="lib-section-label">Neue Bibliothek anlegen</div>
+      <div class="lib-section-label">Neue 音乐库 anlegen</div>
       <div class="lib-row lib-row-wrap">
         <input type="text" id="lib-new-name" class="radio-input" placeholder="Name">
         <input type="text" id="lib-new-path" class="radio-input" placeholder="Pfad, z.B. /music/neu">
@@ -939,7 +939,7 @@
     </div>
 
     <div class="lib-section">
-      <div class="lib-section-label">Bibliothek umziehen</div>
+      <div class="lib-section-label">音乐库 umziehen</div>
       <div id="lib-move-old-path" class="lib-hint"></div>
       <div class="lib-row lib-row-wrap">
         <input type="text" id="lib-move-new-path" class="radio-input" placeholder="Neuer Pfad">
@@ -969,7 +969,7 @@
     </div>
 
     <div class="lib-section">
-      <div class="lib-section-label">Bibliothek</div>
+      <div class="lib-section-label">音乐库</div>
       <select id="db-library-select" class="radio-select"></select>
     </div>
 
@@ -1180,7 +1180,7 @@
       <button class="ple-secondary" type="button" onclick="closePlaylistEditor()">Schließen</button>
     </header>
     <div class="ple-body">
-      <section class="ple-left" aria-label="Bibliothek und Filter">
+      <section class="ple-left" aria-label="音乐库 und Filter">
         <div class="ple-tools">
           <details class="ple-tool" open>
             <summary>Track-Suche</summary>
