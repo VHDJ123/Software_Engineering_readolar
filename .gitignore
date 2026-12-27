@@ -1,0 +1,45 @@
+# Secrets
+.env
+.env.demo
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# PyInstaller
+dist/
+build/
+*.spec.bak
+
+# Data / DB
+*.db
+*.db-wal
+*.db-shm
+/data/
+.codex-lyrics-search-ui/
+
+# Docker
+.dockerignore
+
+# IDE
+.vscode/
+.idea/
+.junie/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pytest
+.pytest_cache/
+.coverage
+.ruff_cache/
+.codex-release-assets/
+
+# Split-out repositories (kept separate from this server repo)
+/adolar-android/
+/companion/

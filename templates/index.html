@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adolar</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css?v={{ app_version }}">
+  <script src="/static/js/demo-banner.js" defer></script>
+</head>
+<body>
+
+<!-- ── Topbar ── -->
+<div id="topbar">
+  <div id="topbar-logo">
+    <img src="/static/logo.svg" width="28" height="28" alt="Adolar">
+    <span>Adolar</span>
+    <button id="btn-about" title="Über Adolar" onclick="document.getElementById('about-modal').style.display='flex'">?</button>
+    <a id="btn-help" href="/hilfe/manual.html" target="_blank" rel="noopener" title="Adolar Handbuch" aria-label="Adolar Handbuch" style="text-decoration:none">i</a>
+    <span id="disco-badge" title="Adolar Disco verbunden"
+          style="display:none;font-size:11px;background:#7F77DD;
+                 color:#fff;border:1px solid #7F77DD;
+                 border-radius:99px;padding:2px 8px;margin-left:4px;
+                 animation:discoPulse 2s ease-in-out infinite">
+      🪩 Disco
+    </span>
+  </div>
+  <div id="topbar-meta">Lade…</div>
+  <div id="lastfm-status" style="flex-shrink:0;display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--text-tertiary)"></div>
+  <div id="asb-status" style="flex-shrink:0;display:flex;align-items:center;gap:8px;font-size:var(--text-sm);color:var(--text-tertiary)"></div>
+  <div id="lang-switch">
+    <button class="lang-btn" id="lang-de" title="Deutsch" onclick="setLang('de')">DE</button>
+    <button class="lang-btn" id="lang-en" title="English" onclick="setLang('en')">EN</button>
+  </div>
+  <button id="btn-miniplayer" title="Mini-Player abdocken">
+    <i class="ti ti-player-eject" style="font-size:14px"></i> Mini
+  </button>
+  <div id="basket-outer" style="display:none;position:relative;flex-shrink:0">
+    <button id="btn-basket" title="Download-Korb">
+      <i class="ti ti-shopping-cart-down" style="font-size:17px"></i>
+      <span id="basket-label">Korb</span>
+      <span id="basket-count">0</span>
+    </button>
+    <div id="basket-panel">
+      <div id="basket-list"></div>
+      <div id="basket-empty">Korb ist leer</div>
+      <button id="btn-basket-download">
+        <i class="ti ti-device-floppy"></i> Als ZIP herunterladen
+      </button>
+    </div>
+  </div>
+
+  <div id="user-menu-wrap">
+    <button id="btn-user-menu">
+      <i class="ti ti-user" style="font-size:14px"></i>
+      <span id="user-menu-name">…</span>
+      <i class="ti ti-chevron-down" style="font-size:11px;opacity:.6"></i>
+    </button>
+    <div id="user-dropdown">
+      <button class="user-dd-item" onclick="openChangePassword()">
+        <i class="ti ti-lock"></i> Passwort ändern
+      </button>
+      <button class="user-dd-item" onclick="openLastFmSettings()">
+        <i class="ti ti-brand-lastfm"></i> Last.fm
+      </button>
+      <button class="user-dd-item" onclick="openAdolarScrobblerSettings()">
+        <i class="ti ti-rocket"></i> Adolar Scrobbler
+      </button>
+      <button class="user-dd-item" id="btn-adolar4u" style="display:none" onclick="openAdolar4USettings()">
+        <i class="ti ti-sparkles"></i> Adolar4U
+      </button>
+      <button class="user-dd-item" id="btn-songster" style="display:none" onclick="openSongsterPanel()">
+        <i class="ti ti-music"></i> Songster
+      </button>
+      <button class="user-dd-item" id="btn-user-mgmt" style="display:none" onclick="openUserMgmt()">
+        <i class="ti ti-settings"></i> Einstellungen
+      </button>
+      <div class="user-dd-sep"></div>
+      <form method="post" action="/logout" style="margin:0">
+        <button class="user-dd-item danger" type="submit">
+          <i class="ti ti-logout"></i> Abmelden
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ── Scan Banner ── -->
+<div id="scan-banner">
+  <i class="ti ti-refresh" id="scan-spinner" aria-hidden="true"></i>
+  <span id="scan-banner-text">Bibliothek wird gescannt…</span>
+</div>
+
+<!-- ── Body ── -->
+<div id="body-row">
+
+  <div id="mobile-filter-backdrop" onclick="closeMobileFilters()"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div id="mobile-filter-head">
+      <strong id="mobile-filter-title">Filter</strong>
+      <button id="btn-mobile-filter-close" title="Filter schließen" onclick="closeMobileFilters()">
+        <i class="ti ti-x"></i>
+      </button>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="artist">Interpret</span>
+      <div class="chip-group">
+        <button class="chip chip-alle active" id="chip-artist-alle" data-val="">Alle</button>
+      </div>
+      <div class="field-search-panel" id="artist-search-panel">
+        <input class="field-search-input" id="artist-search" type="search" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="title_filter">Titel</span>
+      <div class="chip-group">
+        <button class="chip chip-alle active" id="chip-title-alle" data-val="">Alle</button>
+      </div>
+      <div class="field-search-panel" id="title-search-panel">
+        <input class="field-search-input" id="title-search" type="search" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="album_filter">Album</span>
+      <div class="chip-group">
+        <button class="chip chip-alle active" id="chip-album-alle" data-val="">Alle</button>
+      </div>
+      <div class="field-search-panel" id="album-search-panel">
+        <input class="field-search-input" id="album-search" type="search" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <button id="btn-loved-filter" title="Loved Tracks anzeigen">
+        <i class="ti ti-heart"></i>
+        <span>Last.fm Loved</span>
+      </button>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="genre">Genre</span>
+      <div class="chip-group" id="chips-genre">
+        <button class="chip chip-alle active" data-val="" id="chip-genre-alle">Alle</button>
+      </div>
+      <div id="chips-genre-list" style="display:none;margin-top:6px">
+        <div class="chip-group" id="chips-genre-inner"></div>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="decade">Jahrzehnt</span>
+      <div class="chip-group" id="chips-decade">
+        <button class="chip chip-alle active" data-val="">Alle</button>
+        <button class="chip" data-val="1970">70s</button>
+        <button class="chip" data-val="1980">80s</button>
+        <button class="chip" data-val="1990">90s</button>
+        <button class="chip" data-val="2000">00s</button>
+        <button class="chip" data-val="2010">10s</button>
+        <button class="chip" data-val="2020">20s</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="length">Länge</span>
+      <div class="slider-row">
+        <div class="slider-item">
+          <label>Min</label>
+          <input type="range" id="sl-min-dur" min="0" max="3600" step="30" value="0">
+          <span class="slider-val" id="sl-min-dur-val">0:00</span>
+        </div>
+        <div class="slider-item">
+          <label>Max</label>
+          <input type="range" id="sl-max-dur" min="0" max="3600" step="30" value="3600">
+          <span class="slider-val" id="sl-max-dur-val">–</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="year">Jahr</span>
+      <div class="slider-row">
+        <div class="slider-item">
+          <label id="label-year-from">Von</label>
+          <input type="range" id="sl-year-min" min="1950" max="2025" step="1" value="1950">
+          <span class="slider-val" id="sl-year-min-val">–</span>
+        </div>
+        <div class="slider-item">
+          <label id="label-year-to">Bis</label>
+          <input type="range" id="sl-year-max" min="1950" max="2025" step="1" value="2025">
+          <span class="slider-val" id="sl-year-max-val">–</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="format">Format</span>
+      <div class="chip-group" id="chips-format">
+        <button class="chip chip-alle active" data-val="">Alle</button>
+        <button class="chip" data-val="MP3">MP3</button>
+        <button class="chip" data-val="FLAC">FLAC</button>
+        <button class="chip" data-val="M4A">M4A</button>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-label" data-i18n="min_bitrate">Mindest-Bitrate</span>
+      <div class="slider-row">
+        <div class="slider-item">
+          <label>Min</label>
+          <input type="range" id="sl-bitrate" min="0" max="320" step="32" value="0">
+          <span class="slider-val" id="sl-bitrate-val">–</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">BPM</span>
+      <div class="slider-row">
+        <div class="slider-item">
+          <label>Min</label>
+          <input type="range" id="sl-bpm-min" min="0" max="200" step="5" value="0"
+                 oninput="onBpmChange()">
+          <span class="slider-val" id="sl-bpm-min-val">–</span>
+        </div>
+        <div class="slider-item">
+          <label>Max</label>
+          <input type="range" id="sl-bpm-max" min="0" max="200" step="5" value="0"
+                 oninput="onBpmChange()">
+          <span class="slider-val" id="sl-bpm-max-val">–</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Playlists -->
+    <div id="playlist-section">
+      <span class="filter-label">Playlists</span>
+      <button id="btn-playlist-editor" type="button" onclick="openPlaylistEditor()">
+        <i class="ti ti-edit"></i> EDITOR
+      </button>
+      <div id="playlist-system"></div>
+      <div id="playlist-user" style="margin-top:4px"></div>
+    </div>
+
+    <div class="sidebar-scan">
+      <button id="btn-library" onclick="openLibraryManager()">
+        <i class="ti ti-library"></i>
+        <span>Bibliothek</span>
+      </button>
+      <button id="btn-monitor" onclick="openMonitor()">
+        <i class="ti ti-activity-heartbeat"></i>
+        <span data-i18n="monitor">Monitor</span>
+      </button>
+      <button id="btn-wartung-toggle" onclick="toggleWartung()">
+        <i class="ti ti-tool"></i>
+        <span data-i18n="wartung">Wartung</span>
+        <i class="ti ti-chevron-down" id="wartung-chevron" style="margin-left:auto;font-size:11px"></i>
+      </button>
+      <div id="wartung-panel">
+        <button id="btn-scan">
+          <i class="ti ti-refresh"></i>
+          <span data-i18n="scan_lib">Bibliothek scannen</span>
+        </button>
+        <button id="btn-bpm-tag" title="BPM aus Datei-Tags lesen und DB aktualisieren (schnell)">
+          <i class="ti ti-music-bolt"></i>
+          <span data-i18n="bpm_tags">BPM-Tags einlesen</span>
+        </button>
+        <button id="btn-bpm-calc" title="BPM für Tracks ohne Tag per librosa berechnen (langsam)">
+          <i class="ti ti-waveform"></i>
+          <span data-i18n="bpm_calc">BPM berechnen</span>
+        </button>
+        <button id="btn-loved-sync" title="Lieblingstitel von Last.fm laden">
+          <i class="ti ti-heart-share"></i>
+          <span data-i18n="lfm_loved_sync">Loved laden</span>
+        </button>
+        <button id="btn-pc-sync" title="Abspielzähler von Last.fm laden">
+          <i class="ti ti-chart-bar"></i>
+          <span data-i18n="lfm_pc_sync">Plays laden</span>
+        </button>
+        <button id="btn-pc-tags" title="Offene Archiv-Playcounts in Datei-Tags schreiben">
+          <i class="ti ti-device-floppy"></i>
+          <span>Playcount-Tags schreiben</span>
+        </button>
+        <button id="btn-database" onclick="openDatabaseManager()" title="Datenbank verwalten: Sicherungen, Zeitplan, Optimierung">
+          <i class="ti ti-database-cog"></i>
+          <span>Datenbank</span>
+        </button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Content -->
+  <div id="content">
+
+    <div id="search-bar">
+      <div class="search-input-wrap">
+        <i class="ti ti-search"></i>
+        <input id="search" type="search" placeholder="Titel, Interpret, Album durchsuchen…" autocomplete="off">
+      </div>
+      <button id="btn-mobile-filter" title="Filter">
+        <i class="ti ti-adjustments-horizontal"></i>
+      </button>
+      <select id="sort-select">
+        <option value="artist">Interpret A–Z</option>
+        <option value="title">Titel A–Z</option>
+        <option value="album">Album A–Z</option>
+        <option value="year">Nach Jahr</option>
+        <option value="duration">Nach Dauer</option>
+        <option value="top_played">Meistgespielt</option>
+        <option value="loved_at">Zuletzt geliked</option>
+      </select>
+      <button id="btn-radio" title="Radio / Shuffle">
+        <i class="ti ti-radio"></i> Radio
+      </button>
+    </div>
+
+    <div id="results-header">
+      <span id="result-count">–</span>
+      <div id="view-toggle">
+        <button class="view-btn" id="btn-playlist-export" type="button"
+                title="Aktuelle Playlist exportieren" aria-label="Aktuelle Playlist exportieren"
+                onclick="exportActivePlaylist()" style="display:none">
+          <i class="ti ti-file-export"></i><span style="font-size:12px;margin-left:5px">Aktuelle Playlist exportieren</span>
+        </button>
+        <button class="view-btn" id="btn-play-view-open" title="Player öffnen" aria-label="Player öffnen" disabled>
+          <i class="ti ti-arrows-maximize"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="radio-test-banner">
+      <span id="radio-test-label">Testansicht aktiv</span>
+      <button class="radio-secondary-btn" onclick="returnToRadioDraft()">
+        <i class="ti ti-edit"></i><span>Zurück zur Senderbearbeitung</span>
+      </button>
+    </div>
+
+    <div id="album-back-bar">
+      <button class="radio-secondary-btn" id="btn-back-to-albums" type="button">
+        <i class="ti ti-arrow-left"></i><span id="album-back-btn-label"></span>
+      </button>
+      <button class="radio-secondary-btn album-playlist-btn" id="btn-album-playlist" type="button" style="display:none">
+        <i class="ti ti-playlist-add"></i><span id="album-playlist-btn-label"></span>
+      </button>
+    </div>
+
+    <div id="track-list"></div>
+    <div id="pagination"></div>
+
+  </div>
+</div>
+
+<!-- ── Now Playing View ── -->
+<section id="play-view" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="play-view-title">
+  <header id="play-view-header">
+    <div class="play-view-brand">
+      <img src="/static/logo.svg" width="28" height="28" alt="">
+      <span>Adolar</span>
+    </div>
+    <time id="play-view-clock"></time>
+    <button class="play-view-icon-btn" id="play-view-close" type="button" title="Player schließen" aria-label="Player schließen">
+      <i class="ti ti-x"></i>
+    </button>
+  </header>
+  <div id="play-view-scroll">
+    <main id="play-view-content">
+      <div id="play-view-kicker">Es läuft</div>
+      <section id="play-view-now">
+        <div id="play-view-cover"></div>
+        <div>
+          <div id="play-view-context"></div>
+          <h1 id="play-view-title">—</h1>
+          <div id="play-view-subtitle"></div>
+          <div id="play-view-meta"></div>
+        </div>
+      </section>
+
+      <div id="play-view-controls">
+        <div class="play-view-transport">
+          <button class="play-view-icon-btn" id="play-view-shuffle" type="button" title="Shuffle" aria-label="Shuffle">
+            <i class="ti ti-arrows-shuffle"></i>
+          </button>
+          <button class="play-view-icon-btn" id="play-view-prev" type="button" title="Zurück" aria-label="Zurück">
+            <i class="ti ti-player-skip-back"></i>
+          </button>
+          <button class="play-view-icon-btn" id="play-view-play" type="button" title="Play" aria-label="Play">
+            <i class="ti ti-player-play"></i>
+          </button>
+          <button class="play-view-icon-btn" id="play-view-next" type="button" title="Weiter" aria-label="Weiter">
+            <i class="ti ti-player-skip-forward"></i>
+          </button>
+          <button class="play-view-icon-btn" id="play-view-crossfade" type="button" title="Crossfade" aria-label="Crossfade">
+            <i class="ti ti-transition-right"></i>
+          </button>
+        </div>
+        <div class="play-view-progress">
+          <span class="play-view-time" id="play-view-time-cur">0:00</span>
+          <input type="range" id="play-view-progress" min="0" max="100" value="0" step="0.1" aria-label="Position">
+          <span class="play-view-time" id="play-view-time-dur">0:00</span>
+        </div>
+        <div class="play-view-volume">
+          <i class="ti ti-volume"></i>
+          <input type="range" id="play-view-volume" min="0" max="1" step="0.02" value="0.8" aria-label="Lautstärke">
+        </div>
+        <div class="play-view-actions">
+          <button class="play-view-icon-btn" id="play-view-library" type="button" title="Radio beenden und Bibliothek anzeigen" aria-label="Radio beenden und Bibliothek anzeigen" style="display:none">
+            <i class="ti ti-library"></i>
+          </button>
+          <button class="play-view-icon-btn" id="play-view-love" type="button" title="Bei Last.fm liken" aria-label="Bei Last.fm liken" style="display:none">
+            <i class="ti ti-heart"></i>
+          </button>
+          <button class="play-view-icon-btn btn-favorite" id="play-view-favorite" type="button" title="Zu Favoriten" aria-label="Zu Favoriten">
+            <i class="ti ti-star"></i>
+          </button>
+          <button class="play-view-icon-btn" id="play-view-bookmark" type="button" title="Zu Playlist hinzufügen" aria-label="Zu Playlist hinzufügen" style="display:none">
+            <i class="ti ti-bookmark"></i>
+          </button>
+          <button class="play-view-icon-btn" id="play-view-lyrics" type="button" title="Lyrics anzeigen" aria-label="Lyrics anzeigen" style="display:none">
+            <i class="ti ti-microphone-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <section id="play-view-queue-wrap">
+        <h2 id="play-view-queue-title">Warteschlange</h2>
+        <div id="play-view-queue"></div>
+      </section>
+    </main>
+  </div>
+</section>
+
+<!-- ── Player Bar ── -->
+<div id="player-bar">
+  <button id="player-cover-wrap" type="button" title="Player öffnen" aria-label="Player öffnen" disabled>
+    <div class="cover-placeholder" id="player-cover-ph" style="background:var(--accent-deep)"></div>
+  </button>
+
+  <div id="player-info">
+    <div id="player-title">—</div>
+    <div id="player-artist"></div>
+  </div>
+
+  <div id="player-controls">
+    <button class="ctrl-btn" id="btn-list-shuffle" title="Shuffle" aria-label="Shuffle">
+      <i class="ti ti-arrows-shuffle"></i>
+    </button>
+    <button class="ctrl-btn" id="btn-crossfade" title="Crossfade" aria-label="Crossfade">
+      <i class="ti ti-transition-right"></i>
+    </button>
+    <button class="ctrl-btn" id="btn-prev" title="Zurück">
+      <i class="ti ti-player-skip-back"></i>
+    </button>
+    <button class="ctrl-btn" id="play-btn" title="Play">
+      <i class="ti ti-player-play"></i>
+    </button>
+    <button class="ctrl-btn" id="btn-next" title="Weiter">
+      <i class="ti ti-player-skip-forward"></i>
+    </button>
+  </div>
+
+  <div id="progress-wrap">
+    <span class="time-label" id="time-cur">0:00</span>
+    <input type="range" id="progress" min="0" max="100" value="0" step="0.1">
+    <span class="time-label" id="time-dur">0:00</span>
+  </div>
+
+  <div id="volume-wrap">
+    <i class="ti ti-volume"></i>
+    <input type="range" id="volume" min="0" max="1" step="0.02" value="0.8">
+  </div>
+  <button class="btn-love" id="player-love" title="Bei Last.fm liken" style="display:none">
+    <i class="ti ti-heart"></i>
+  </button>
+  <button class="btn-favorite" id="player-favorite" title="Zu Favoriten" style="display:none">
+    <i class="ti ti-star"></i>
+  </button>
+  <button class="ctrl-btn" id="player-lyrics" title="Lyrics anzeigen" aria-label="Lyrics anzeigen" style="display:none">
+    <i class="ti ti-microphone-2"></i>
+  </button>
+</div>
+
+<audio id="audio"></audio>
+<audio id="audio-b"></audio>
+
+<!-- ── Lyrics Modal ── -->
+<div id="lyrics-modal" class="modal-backdrop" role="dialog" aria-modal="true"
+     aria-labelledby="lyrics-modal-title">
+  <div class="modal-box lyrics-modal-box">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title"><i class="ti ti-microphone-2"></i><span id="lyrics-modal-title">Lyrics</span></div>
+        <div id="lyrics-modal-subtitle"></div>
+      </div>
+      <button class="modal-close" id="lyrics-modal-close" type="button" aria-label="Lyrics schließen"><i class="ti ti-x"></i></button>
+    </div>
+    <div id="lyrics-modal-toolbar">
+      <span id="lyrics-modal-source"></span>
+      <button id="lyrics-search-btn" class="radio-secondary-btn" type="button" style="display:none">
+        <i class="ti ti-search"></i> Neu suchen
+      </button>
+      <button id="lyrics-edit-btn" class="radio-secondary-btn" type="button" style="display:none">
+        <i class="ti ti-edit"></i> Bearbeiten
+      </button>
+      <select id="lyrics-format" class="radio-select" style="display:none">
+        <option value="plain">Text</option>
+        <option value="lrc">Synchronisiert (LRC)</option>
+      </select>
+    </div>
+    <div id="lyrics-search-params" style="display:none">
+      <label>Titel<input id="lyrics-search-title" type="text" maxlength="500"></label>
+      <label>Interpret<input id="lyrics-search-artist" type="text" maxlength="500"></label>
+      <label>Album<input id="lyrics-search-album" type="text" maxlength="500"></label>
+    </div>
+    <div id="lyrics-viewer"></div>
+    <div id="lyrics-search-results" style="display:none"></div>
+    <textarea id="lyrics-editor" spellcheck="true" style="display:none" aria-label="Lyrics bearbeiten"></textarea>
+    <div id="lyrics-modal-error" role="alert"></div>
+    <div class="lyrics-modal-actions">
+      <button id="lyrics-modal-ok" class="radio-primary-btn" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="/static/js/app.js?v={{ app_version }}"></script>
+
+<!-- ── Radio Stations Modal ── -->
+<div id="radio-modal" class="modal-backdrop" onclick="if(event.target===this)closeRadioPanel()">
+  <div class="modal-box" id="radio-modal-box">
+    <div class="modal-head" id="radio-modal-head">
+      <div class="modal-title"><i class="ti ti-radio"></i><span>Radiosender</span></div>
+      <button class="modal-close" onclick="closeRadioPanel()"><i class="ti ti-x"></i></button>
+    </div>
+
+    <div id="radio-station-list"></div>
+
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button id="btn-radio-new" class="radio-primary-btn" onclick="openRadioEditor()">
+        <i class="ti ti-plus"></i><span>Neuer Sender</span>
+      </button>
+      <button class="radio-secondary-btn" onclick="closeRadioPanel()">Schließen</button>
+    </div>
+
+    <div id="radio-editor" style="display:none;margin-top:18px;border-top:0.5px solid var(--border-subtle);padding-top:18px">
+      <div class="modal-title" id="radio-editor-title" style="margin-bottom:12px">Neuer Sender</div>
+      <div class="radio-form-grid">
+        <input id="radio-name" class="radio-input" type="text" placeholder="Sendername">
+        <input id="radio-desc" class="radio-input" type="text" placeholder="Beschreibung">
+      </div>
+      <div id="radio-scope-wrap" style="display:none;margin-bottom:14px">
+        <select id="radio-scope" class="radio-select" style="max-width:220px">
+          <option value="global">Global</option>
+          <option value="private">Privat</option>
+        </select>
+      </div>
+      <div class="radio-jingle-box">
+        <label style="display:flex;align-items:center;gap:8px;color:var(--text-primary);font-size:13px;font-weight:600">
+          <input id="radio-jingle-enabled" type="checkbox">
+          <span data-i18n="radio_jingle">Jingle / Station-ID</span>
+        </label>
+        <input id="radio-jingle-every" class="radio-input" type="number" min="1" max="100" value="5" title="alle N Tracks">
+        <input id="radio-jingle-file" class="radio-input" type="file" accept=".mp3,.m4a,.ogg,.opus,.wav,.aac,audio/*">
+        <button id="radio-jingle-delete" class="radio-secondary-btn" type="button" onclick="deleteRadioJingle()" style="display:none">
+          <i class="ti ti-trash"></i><span>Jingle löschen</span>
+        </button>
+        <div id="radio-jingle-status" style="grid-column:1/-1;color:var(--text-tertiary);font-size:12px"></div>
+      </div>
+
+      <div class="smart-rule-mode" role="group" aria-label="Regelmodus">
+        <button id="radio-rule-mode-normal" class="smart-rule-mode-btn active" type="button" onclick="setRadioRuleMode('normal')">Normale Regeln</button>
+        <button id="radio-rule-mode-smart" class="smart-rule-mode-btn" type="button" onclick="setRadioRuleMode('smart')">Smarte Eingabe</button>
+      </div>
+
+      <div id="radio-normal-rule-editor">
+        <div class="radio-builder-group">
+          <div class="radio-builder-head">
+            <div class="radio-builder-title">Alles der folgenden</div>
+            <button class="radio-secondary-btn" onclick="addRadioRule('all')">
+              <i class="ti ti-plus"></i><span>Regel hinzufügen</span>
+            </button>
+          </div>
+          <div id="radio-rules-all"></div>
+        </div>
+
+        <div class="radio-builder-group">
+          <div class="radio-builder-head">
+            <div class="radio-builder-title">Eines der folgenden</div>
+            <button class="radio-secondary-btn" onclick="addRadioRule('any')">
+              <i class="ti ti-plus"></i><span>Regel hinzufügen</span>
+            </button>
+          </div>
+          <div id="radio-rules-any"></div>
+        </div>
+      </div>
+
+      <div id="radio-smart-rule-editor" class="smart-rule-panel" style="display:none">
+        <label for="radio-smart-rule-text">Beschreibe die gewünschten Titel</label>
+        <textarea id="radio-smart-rule-text" class="smart-rule-text" rows="4" maxlength="2000" placeholder="Album enthält Bravo oder Ronny und Jahrzehnt ist 1980 oder 1990 und Genre ist Hiphop oder Rap"></textarea>
+        <button class="radio-primary-btn" type="button" onclick="generateRadioSmartRules()">
+          <i class="ti ti-sparkles"></i><span>Regeln erzeugen</span>
+        </button>
+        <div id="radio-smart-rule-interpretation" class="smart-rule-interpretation"></div>
+      </div>
+
+      <div id="radio-error" class="radio-error"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="radio-secondary-btn" onclick="closeRadioEditor()">Abbrechen</button>
+        <button class="radio-secondary-btn" onclick="testRadioStationFilter()">
+          <i class="ti ti-list-search"></i><span>Testen</span>
+        </button>
+        <button class="radio-primary-btn" onclick="saveRadioStation()">
+          <i class="ti ti-device-floppy"></i><span>Speichern unter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Songster Playlists Modal ── -->
+<div id="songster-modal" class="modal-backdrop" onclick="if(event.target===this)closeSongsterPanel()">
+  <div class="modal-box" id="songster-modal-box">
+    <div class="modal-head" id="songster-modal-head">
+      <div class="modal-title"><i class="ti ti-music"></i><span>Songster Playlists</span></div>
+      <button class="modal-close" onclick="closeSongsterPanel()"><i class="ti ti-x"></i></button>
+    </div>
+
+    <div id="songster-playlist-list"></div>
+
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button id="btn-songster-new" class="radio-primary-btn" onclick="openSongsterEditor()">
+        <i class="ti ti-plus"></i><span>Neue Playlist erstellen</span>
+      </button>
+      <button class="radio-secondary-btn" onclick="closeSongsterPanel()">Schließen</button>
+    </div>
+
+    <div id="songster-editor" style="display:none;margin-top:18px;border-top:0.5px solid var(--border-subtle);padding-top:18px">
+      <div class="modal-title" id="songster-editor-title" style="margin-bottom:12px">Neue Playlist</div>
+      <div class="radio-form-grid">
+        <input id="songster-name" class="radio-input" type="text" placeholder="Playlistname">
+        <input id="songster-desc" class="radio-input" type="text" placeholder="Beschreibung">
+      </div>
+
+      <div class="smart-rule-mode" role="group" aria-label="Regelmodus">
+        <button id="songster-rule-mode-normal" class="smart-rule-mode-btn active" type="button" onclick="setSongsterRuleMode('normal')">Normale Regeln</button>
+        <button id="songster-rule-mode-smart" class="smart-rule-mode-btn" type="button" onclick="setSongsterRuleMode('smart')">Smarte Eingabe</button>
+      </div>
+
+      <div id="songster-normal-rule-editor">
+        <div class="radio-builder-group">
+          <div class="radio-builder-head">
+            <div class="radio-builder-title">Alles der folgenden</div>
+            <button class="radio-secondary-btn" onclick="addSongsterRule('all')">
+              <i class="ti ti-plus"></i><span>Regel hinzufügen</span>
+            </button>
+          </div>
+          <div id="songster-rules-all"></div>
+        </div>
+
+        <div class="radio-builder-group">
+          <div class="radio-builder-head">
+            <div class="radio-builder-title">Eines der folgenden</div>
+            <button class="radio-secondary-btn" onclick="addSongsterRule('any')">
+              <i class="ti ti-plus"></i><span>Regel hinzufügen</span>
+            </button>
+          </div>
+          <div id="songster-rules-any"></div>
+        </div>
+      </div>
+
+      <div id="songster-smart-rule-editor" class="smart-rule-panel" style="display:none">
+        <label for="songster-smart-rule-text">Beschreibe die gewünschten Titel</label>
+        <textarea id="songster-smart-rule-text" class="smart-rule-text" rows="4" maxlength="2000" placeholder="Album enthält Bravo oder Ronny und Jahrzehnt ist 1980 oder 1990 und Genre ist Hiphop oder Rap"></textarea>
+        <button class="radio-primary-btn" type="button" onclick="generateSongsterSmartRules()">
+          <i class="ti ti-sparkles"></i><span>Regeln erzeugen</span>
+        </button>
+        <div id="songster-smart-rule-interpretation" class="smart-rule-interpretation"></div>
+      </div>
+
+      <div class="radio-builder-group songster-curator">
+        <div class="radio-builder-head">
+          <div class="radio-builder-title">Manuelle Kuratierung</div>
+          <input id="songster-track-search" class="radio-input" type="search" placeholder="Track suchen">
+        </div>
+        <div id="songster-track-search-results" class="songster-track-results"></div>
+        <div class="radio-builder-head songster-album-search-head">
+          <div class="radio-builder-title">Alben und Compilations</div>
+          <input id="songster-album-search" class="radio-input" type="search" placeholder="Album suchen">
+        </div>
+        <div id="songster-album-search-results" class="songster-track-results"></div>
+        <div class="songster-static-grid">
+          <div>
+            <div class="radio-builder-title">Tracks einbeziehen</div>
+            <div id="songster-include-tracks" class="songster-static-list"></div>
+          </div>
+          <div>
+            <div class="radio-builder-title">Tracks ausschließen</div>
+            <div id="songster-exclude-tracks" class="songster-static-list"></div>
+          </div>
+          <div>
+            <div class="radio-builder-title">Alben einbeziehen</div>
+            <div id="songster-include-albums" class="songster-static-list"></div>
+          </div>
+          <div>
+            <div class="radio-builder-title">Alben ausschließen</div>
+            <div id="songster-exclude-albums" class="songster-static-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="radio-builder-group songster-queue">
+        <div class="radio-builder-head">
+          <div>
+            <div class="radio-builder-title">Vorauswahl-Stapel</div>
+            <div id="songster-queue-summary" class="radio-station-desc">Noch nicht geladen.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="radio-secondary-btn" type="button" onclick="loadSongsterQueue()">
+              <i class="ti ti-stack"></i><span>Laden</span>
+            </button>
+            <button class="radio-primary-btn" type="button" onclick="syncSongsterQueue()">
+              <i class="ti ti-refresh"></i><span>Sync</span>
+            </button>
+          </div>
+        </div>
+        <div id="songster-queue-list" class="songster-static-list"></div>
+      </div>
+
+      <div id="songster-quality-preview" class="smart-rule-panel" style="display:none;margin-top:14px"></div>
+
+      <div id="songster-error" class="radio-error"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="radio-secondary-btn" onclick="closeSongsterEditor()">Abbrechen</button>
+        <button class="radio-secondary-btn" onclick="previewSongsterPlaylistQuality()">
+          <i class="ti ti-chart-bar"></i><span>Jahre prüfen</span>
+        </button>
+        <button class="radio-secondary-btn" onclick="testSongsterPlaylistFilter()">
+          <i class="ti ti-list-search"></i><span>Testen</span>
+        </button>
+        <button class="radio-primary-btn" onclick="saveSongsterPlaylist()">
+          <i class="ti ti-device-floppy"></i><span>Speichern</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Administration settings modal ── -->
+<div id="usermgmt-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);align-items:center;justify-content:center" onclick="if(event.target===this)closeUserMgmt()">
+  <div class="settings-modal-box">
+    <button onclick="closeUserMgmt()" class="settings-modal-close" aria-label="Einstellungen schließen">✕</button>
+    <div class="settings-modal-title">
+      <i class="ti ti-settings" style="color:var(--accent)"></i> Einstellungen
+    </div>
+
+    <div class="settings-sections">
+      <details class="settings-section" open>
+        <summary><span><i class="ti ti-users"></i> Benutzerverwaltung</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+        <div class="settings-section-body">
+          <div id="usermgmt-list"></div>
+          <div class="settings-subsection">
+            <div class="settings-subsection-title">Neuer Benutzer</div>
+            <div class="settings-new-user">
+              <input id="new-user-name" type="text" placeholder="Benutzername">
+              <input id="new-user-pw" type="password" placeholder="Initialpasswort (min. 8 Z.)">
+              <button onclick="addUser()">Anlegen</button>
+            </div>
+            <div id="usermgmt-error"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="settings-section">
+        <summary><span><i class="ti ti-shield-lock"></i> Rechteverwaltung</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+        <div class="settings-section-body">
+          <div class="settings-grid">
+            <label for="setting-anonymous-web">Adolar Web anonym verwenden</label><input id="setting-anonymous-web" type="checkbox" onchange="saveAccessSettings()">
+            <label for="setting-user-playlists">Benutzer dürfen eigene Playlists anlegen</label><input id="setting-user-playlists" type="checkbox" onchange="saveAccessSettings()">
+            <label for="setting-user-radios">Benutzer dürfen eigene Radiosender anlegen</label><input id="setting-user-radios" type="checkbox" onchange="saveAccessSettings()">
+            <label for="setting-companion-access">Radio Companion</label>
+            <select id="setting-companion-access" onchange="saveAccessSettings()">
+              <option value="public">Öffentlich</option>
+              <option value="authenticated">Nur angemeldete Benutzer</option>
+              <option value="disabled">Deaktiviert</option>
+            </select>
+          </div>
+          <div id="usermgmt-blocks-wrap" class="settings-subsection" style="display:none">
+            <div class="settings-subsection-title">Gesperrte IPs</div>
+            <div id="usermgmt-blocks"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="settings-section">
+        <summary><span><i class="ti ti-key"></i> API-Zugriff</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+        <div class="settings-section-body">
+          <p class="settings-hint">Tokens für externe Admin-Werkzeuge (z.B. Adolar Taggster). Der Token wird nur einmal bei der Erzeugung angezeigt — danach nicht mehr abrufbar, nur widerrufbar.</p>
+          <div id="apitokens-list"></div>
+          <div class="settings-subsection">
+            <div class="settings-subsection-title">Neuer Token</div>
+            <div class="settings-new-user">
+              <select id="new-token-product">
+                <option value="taggster">Taggster</option>
+                <option value="songster">Songster</option>
+              </select>
+              <input id="new-token-name" type="text" placeholder="Bezeichnung (optional)">
+              <button onclick="createApiToken()">Erzeugen</button>
+            </div>
+            <div id="apitoken-created" style="display:none"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="settings-section">
+        <summary><span><i class="ti ti-sparkles"></i> Adolar4U</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+        <div class="settings-section-body">
+          <div class="settings-grid">
+            <label for="setting-adolar4u-enabled">Adolar4U global bereitstellen</label><input id="setting-adolar4u-enabled" type="checkbox" onchange="saveAdolar4UAdminSettings()">
+            <label for="setting-adolar4u-analysis">Lokale Audioanalyse erlauben (in Vorbereitung)</label><input id="setting-adolar4u-analysis" type="checkbox" onchange="saveAdolar4UAdminSettings()">
+            <label for="setting-adolar4u-collaborative">Aggregiertes Lernen aus anderen Plays erlauben (in Vorbereitung)</label><input id="setting-adolar4u-collaborative" type="checkbox" onchange="saveAdolar4UAdminSettings()">
+          </div>
+          <p class="settings-hint">Standardmäßig aus. Jeder Benutzer muss das persönliche Lernen zusätzlich selbst aktivieren.</p>
+        </div>
+      </details>
+
+      <details class="settings-section">
+        <summary><span><i class="ti ti-music"></i> Songster</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+        <div class="settings-section-body">
+          <div class="settings-grid">
+            <label for="setting-songster-enabled">Songster aktivieren</label><input id="setting-songster-enabled" type="checkbox" onchange="saveSongsterAdminSettings()">
+          </div>
+          <p class="settings-hint">Erlaubt Songster-Spielservern die Verbindung und blendet den Menüeintrag „Songster" ein. Playlisten werden separat über den Menüeintrag verwaltet.</p>
+        </div>
+      </details>
+
+      <details class="settings-section">
+        <summary><span><i class="ti ti-microphone-2"></i> Lyrics</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+        <div class="settings-section-body">
+          <div class="settings-grid">
+            <label for="setting-lyrics-enabled">Lyrics global bereitstellen</label><input id="setting-lyrics-enabled" type="checkbox" onchange="saveLyricsAdminSettings()">
+            <label for="setting-lyrics-auto-fetch">Beim Abspielen automatisch abrufen</label><input id="setting-lyrics-auto-fetch" type="checkbox" onchange="saveLyricsAdminSettings()">
+            <label for="setting-lyrics-write-tags">In MP3-Tags schreiben</label><input id="setting-lyrics-write-tags" type="checkbox" onchange="saveLyricsAdminSettings()">
+            <label for="setting-lyrics-write-sidecar">Lyrics-Datei neben Audio speichern</label><input id="setting-lyrics-write-sidecar" type="checkbox" onchange="saveLyricsAdminSettings()">
+            <label for="setting-lyrics-provider">Anbieter</label>
+            <select id="setting-lyrics-provider" onchange="saveLyricsAdminSettings()">
+              <option value="lrclib">LRCLIB</option>
+            </select>
+            <label for="setting-lyrics-provider-url">Anbieter-URL</label>
+            <input id="setting-lyrics-provider-url" type="url" value="https://lrclib.net" onchange="saveLyricsAdminSettings()">
+            <label for="setting-lyrics-api-key">API-Key (nur falls Anbieter benötigt)</label>
+            <input id="setting-lyrics-api-key" type="password" autocomplete="new-password" placeholder="Nicht gesetzt" onchange="saveLyricsAdminSettings()">
+          </div>
+          <div class="settings-inline-actions">
+            <button type="button" class="radio-secondary-btn" onclick="startLyricsScan()"><i class="ti ti-refresh"></i> Fehlende Lyrics prüfen</button>
+            <span id="setting-lyrics-key-state"></span>
+          </div>
+          <p class="settings-hint">Kein Treffer wird 28 Tage zwischengespeichert. LRCLIB benötigt derzeit keinen API-Key.</p>
+        </div>
+      </details>
+
+      <details class="settings-section">
+        <summary><span><i class="ti ti-history"></i> Administrative Historie</span><i class="ti ti-chevron-down settings-chevron"></i></summary>
+        <div class="settings-section-body">
+          <div id="usermgmt-audit"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- ── Admin system monitor ── -->
+<div id="monitor-modal" class="modal-backdrop" style="z-index:10001" onclick="if(event.target===this)closeMonitor()">
+  <div class="modal-box" style="width:min(880px,96vw)">
+    <div class="modal-head">
+      <div class="modal-title"><i class="ti ti-activity-heartbeat" style="color:var(--accent)"></i> Systemmonitor</div>
+      <button class="modal-close" onclick="closeMonitor()" aria-label="Monitor schließen">✕</button>
+    </div>
+    <div class="monitor-metrics">
+      <div class="monitor-card">
+        <div class="monitor-card-head"><span class="monitor-card-label">CPU-Auslastung</span><span class="monitor-card-value" id="monitor-cpu-value">–</span></div>
+        <div class="monitor-bar"><span id="monitor-cpu-bar"></span></div>
+        <div id="monitor-cpu-detail" style="font-size:11px;color:var(--text-tertiary);margin-top:7px">–</div>
+      </div>
+      <div class="monitor-card">
+        <div class="monitor-card-head"><span class="monitor-card-label">Arbeitsspeicher</span><span class="monitor-card-value" id="monitor-ram-value">–</span></div>
+        <div class="monitor-bar"><span id="monitor-ram-bar"></span></div>
+        <div id="monitor-ram-detail" style="font-size:11px;color:var(--text-tertiary);margin-top:7px">–</div>
+      </div>
+    </div>
+    <div class="monitor-section-title">Aktuelle Aufgaben</div>
+    <div id="monitor-tasks-current" class="monitor-table-wrap"><div class="monitor-empty">Wird geladen…</div></div>
+    <div class="monitor-section-title" id="monitor-tasks-recent-toggle" onclick="toggleMonitorRecentTasks()" style="cursor:pointer;user-select:none;display:flex;align-items:center;gap:5px">
+      Letzte Aufgaben <i class="ti ti-chevron-down" id="monitor-tasks-recent-chevron" style="font-size:11px"></i>
+    </div>
+    <div id="monitor-tasks-recent" class="monitor-table-wrap" style="display:none"><div class="monitor-empty">Wird geladen…</div></div>
+    <div class="monitor-section-title">Aktuelle Verbindungen <span style="font-weight:400;text-transform:none;letter-spacing:0">(in den letzten 2 Minuten aktiv)</span></div>
+    <div id="monitor-current" class="monitor-table-wrap"><div class="monitor-empty">Wird geladen…</div></div>
+    <div class="monitor-section-title">Letzte 10 Verbindungen</div>
+    <div id="monitor-recent" class="monitor-table-wrap"><div class="monitor-empty">Wird geladen…</div></div>
+    <div id="monitor-status" style="margin-top:10px;font-size:11px;color:var(--text-tertiary)"></div>
+  </div>
+</div>
+
+<!-- ── Library management ── -->
+<div id="library-modal" class="modal-backdrop" style="z-index:10001" onclick="if(event.target===this)closeLibraryManager()">
+  <div class="modal-box" style="width:min(560px,96vw)">
+    <div class="modal-head">
+      <div class="modal-title"><i class="ti ti-library" style="color:var(--accent)"></i> Bibliothek</div>
+      <button class="modal-close" onclick="closeLibraryManager()" aria-label="Bibliothek schließen">✕</button>
+    </div>
+
+    <div class="lib-section">
+      <div class="lib-section-label">Aktuelle Bibliothek</div>
+      <div id="lib-current-path">–</div>
+    </div>
+
+    <div class="lib-section" id="lib-switch-section" style="display:none">
+      <div class="lib-section-label">Bibliothek wechseln</div>
+      <div class="lib-row">
+        <select id="lib-switch-select" class="radio-select"></select>
+        <button id="btn-lib-switch" class="radio-secondary-btn">Wechseln</button>
+      </div>
+    </div>
+
+    <div class="lib-section">
+      <div class="lib-section-label">Neue Bibliothek anlegen</div>
+      <div class="lib-row lib-row-wrap">
+        <input type="text" id="lib-new-name" class="radio-input" placeholder="Name">
+        <input type="text" id="lib-new-path" class="radio-input" placeholder="Pfad, z.B. /music/neu">
+        <button id="btn-lib-create" class="radio-secondary-btn">Anlegen</button>
+      </div>
+    </div>
+
+    <div class="lib-section">
+      <div class="lib-section-label">Bibliothek umziehen</div>
+      <div id="lib-move-old-path" class="lib-hint"></div>
+      <div class="lib-row lib-row-wrap">
+        <input type="text" id="lib-move-new-path" class="radio-input" placeholder="Neuer Pfad">
+        <button id="btn-lib-move" class="radio-secondary-btn">Pfad in DB aktualisieren</button>
+      </div>
+    </div>
+
+    <div class="lib-section">
+      <div class="lib-section-label">Aktionen</div>
+      <div class="lib-row">
+        <button id="btn-lib-rescan" class="radio-secondary-btn" title="Liest nur neue oder geänderte Dateien ein (schnell)"><i class="ti ti-refresh"></i> Schnellscan</button>
+        <button id="btn-lib-fullscan" class="radio-secondary-btn" title="Liest alle Dateien erneut ein, auch unveränderte (kann sehr lange dauern)"><i class="ti ti-reload"></i> Vollständiger Scan</button>
+        <button id="btn-lib-covers" class="radio-secondary-btn"><i class="ti ti-photo"></i> Cover einlesen</button>
+      </div>
+    </div>
+
+    <div id="lib-message" class="lib-message"></div>
+  </div>
+</div>
+
+<!-- ── Database management ── -->
+<div id="database-modal" class="modal-backdrop" style="z-index:10001" onclick="if(event.target===this)closeDatabaseManager()">
+  <div class="modal-box" style="width:min(560px,96vw)">
+    <div class="modal-head">
+      <div class="modal-title"><i class="ti ti-database-cog" style="color:var(--accent)"></i> Datenbank</div>
+      <button class="modal-close" onclick="closeDatabaseManager()" aria-label="Datenbank schließen">✕</button>
+    </div>
+
+    <div class="lib-section">
+      <div class="lib-section-label">Bibliothek</div>
+      <select id="db-library-select" class="radio-select"></select>
+    </div>
+
+    <div class="lib-section">
+      <div class="lib-section-label">Sicherung</div>
+      <button id="btn-backup-create" class="radio-secondary-btn">
+        <i class="ti ti-device-floppy"></i><span>Jetzt sichern</span>
+      </button>
+      <div id="backup-summary">Backup-Ziel wird geprüft…</div>
+      <div id="backup-config">
+        <label class="backup-config-row">
+          Zielpfad
+          <input type="text" id="backup-cfg-path" placeholder="/backups">
+        </label>
+        <label class="backup-config-row">
+          <input type="checkbox" id="backup-cfg-enabled">
+          Automatische tägliche Sicherung
+        </label>
+        <label class="backup-config-row">
+          Ab Stunde
+          <input type="number" id="backup-cfg-hour" min="0" max="23" step="1">
+        </label>
+        <label class="backup-config-row">
+          Sicherungen behalten
+          <input type="number" id="backup-cfg-retention" min="1" max="365" step="1">
+        </label>
+        <button id="btn-backup-config-save" class="radio-secondary-btn">Speichern</button>
+        <div id="backup-config-message"></div>
+      </div>
+      <div id="backup-list"></div>
+    </div>
+
+    <div class="lib-section">
+      <div class="lib-section-label">Wartung</div>
+      <button id="btn-db-optimize" class="radio-secondary-btn"><i class="ti ti-sparkles"></i> Optimieren</button>
+      <div id="db-optimize-message" class="lib-message"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Personal Adolar4U settings ── -->
+<div id="lastfm-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-primary);border:0.5px solid var(--border-medium);border-radius:12px;padding:28px 32px;width:520px;max-width:94vw;position:relative">
+    <button onclick="$('lastfm-modal').style.display='none'" style="position:absolute;top:12px;right:16px;background:none;border:none;color:var(--text-secondary);font-size:18px;cursor:pointer">✕</button>
+    <div style="font-size:17px;font-weight:700;color:var(--text-primary);margin-bottom:8px"><i class="ti ti-brand-lastfm" style="color:#d51007"></i> Persönliches Last.fm</div>
+    <p id="lastfm-modal-status" style="font-size:13px;line-height:1.5;color:var(--text-secondary)"></p>
+    <label id="lastfm-auto-love-row" style="display:none;align-items:center;justify-content:space-between;gap:16px;margin:18px 0;font-size:13px;color:var(--text-secondary)">
+      <span>Adolar-Favoriten automatisch auch bei Last.fm als Loved markieren</span>
+      <input id="lastfm-auto-love" type="checkbox" onchange="saveLastFmSettings()">
+    </label>
+    <div id="lastfm-sync-actions" style="display:none;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <button id="lastfm-modal-loved-sync" class="radio-secondary-btn" onclick="startLovedSync()"><i class="ti ti-heart"></i> Loved-Titel synchronisieren</button>
+      <button class="radio-secondary-btn" onclick="startLastFmPlaycountSync()"><i class="ti ti-chart-bar"></i> Playcounts importieren</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button id="lastfm-modal-disconnect" class="radio-secondary-btn" style="display:none" onclick="lfmDisconnect()"><i class="ti ti-unlink"></i> Trennen</button>
+      <button id="lastfm-modal-connect" class="radio-primary-btn" onclick="location.href='/api/lastfm/auth'"><i class="ti ti-link"></i> Mit Last.fm verbinden</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Personal Adolar Scrobbler settings (second, optional scrobble target next to Last.fm) ── -->
+<div id="asb-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-primary);border:0.5px solid var(--border-medium);border-radius:12px;padding:28px 32px;width:520px;max-width:94vw;position:relative">
+    <button onclick="$('asb-modal').style.display='none'" style="position:absolute;top:12px;right:16px;background:none;border:none;color:var(--text-secondary);font-size:18px;cursor:pointer">✕</button>
+    <div style="font-size:17px;font-weight:700;color:var(--text-primary);margin-bottom:8px"><i class="ti ti-rocket" style="color:#31d5ff"></i> Adolar Scrobbler</div>
+    <p id="asb-modal-status" style="font-size:13px;line-height:1.5;color:var(--text-secondary)"></p>
+    <div id="asb-login-fields" style="display:none;flex-direction:column;gap:10px;margin:16px 0">
+      <input id="asb-username" type="text" placeholder="Benutzername" class="radio-input">
+      <input id="asb-password" type="password" placeholder="Passwort" class="radio-input" onkeydown="if(event.key==='Enter')asbConnect()">
+      <div id="asb-login-error" style="display:none;font-size:12px;color:#ef4444"></div>
+    </div>
+    <label id="asb-auto-love-row" style="display:none;align-items:center;justify-content:space-between;gap:16px;margin:18px 0;font-size:13px;color:var(--text-secondary)">
+      <span>Adolar-Favoriten automatisch auch beim Adolar Scrobbler als Loved markieren</span>
+      <input id="asb-auto-love" type="checkbox" onchange="saveAdolarScrobblerSettings()">
+    </label>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button id="asb-modal-disconnect" class="radio-secondary-btn" style="display:none" onclick="asbDisconnect()"><i class="ti ti-unlink"></i> Trennen</button>
+      <button id="asb-modal-connect" class="radio-primary-btn" onclick="asbConnect()"><i class="ti ti-link"></i> Verbinden</button>
+    </div>
+  </div>
+</div>
+
+<div id="a4u-onboarding-modal" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.68);align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeAdolar4UOnboarding()">
+  <div style="background:var(--bg-primary);border:.5px solid var(--border-medium);border-radius:12px;padding:26px 30px;width:620px;max-width:96vw;max-height:90vh;overflow-y:auto;position:relative">
+    <button onclick="closeAdolar4UOnboarding()" style="position:absolute;top:12px;right:16px;background:none;border:none;color:var(--text-secondary);font-size:18px;cursor:pointer">✕</button>
+    <div style="font-size:18px;font-weight:700;color:var(--text-primary);margin-bottom:8px"><i class="ti ti-sparkles" style="color:var(--accent)"></i> Dein Adolar4U-Start</div>
+    <p style="font-size:13px;line-height:1.55;color:var(--text-secondary);margin:0 20px 8px 0">Adolar4U ist dein persönlicher Radiosender. Er lernt aus deinem Hörverhalten und passt die Musikauswahl mit der Zeit immer besser an dich an. Für einen guten Start wählst du jetzt einige Favoriten aus deinem Katalog.</p>
+
+    <div class="a4u-onboarding-step">
+      <div class="a4u-onboarding-label"><span>Lieblingsinterpreten <small style="font-weight:400;color:var(--text-tertiary)">(mindestens 3)</small></span><span id="a4u-onboarding-artist-count">0 / 5</span></div>
+      <div class="a4u-onboarding-search">
+        <input id="a4u-onboarding-artist-search" type="search" placeholder="Interpret im Katalog suchen…" autocomplete="off" oninput="queueAdolar4UOnboardingSearch('artist')" onfocus="searchAdolar4UOnboardingOptions('artist')">
+      </div>
+      <div id="a4u-onboarding-artist-results" class="a4u-onboarding-results"></div>
+      <div id="a4u-onboarding-artist-selected" class="a4u-onboarding-selected"></div>
+    </div>
+
+    <div class="a4u-onboarding-step">
+      <div class="a4u-onboarding-label"><span>Lieblingsgenres <small style="font-weight:400;color:var(--text-tertiary)">(mindestens 3)</small></span><span id="a4u-onboarding-genre-count">0 / 5</span></div>
+      <div class="a4u-onboarding-search">
+        <input id="a4u-onboarding-genre-search" type="search" placeholder="Genre im Katalog suchen…" autocomplete="off" oninput="queueAdolar4UOnboardingSearch('genre')" onfocus="searchAdolar4UOnboardingOptions('genre')">
+      </div>
+      <div id="a4u-onboarding-genre-results" class="a4u-onboarding-results"></div>
+      <div id="a4u-onboarding-genre-selected" class="a4u-onboarding-selected"></div>
+    </div>
+
+    <div id="a4u-onboarding-error" style="min-height:18px;margin-top:13px;font-size:12px;color:var(--text-tertiary)"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:5px">
+      <button class="radio-secondary-btn" onclick="closeAdolar4UOnboarding()">Später</button>
+      <button id="a4u-onboarding-submit" class="radio-primary-btn" onclick="completeAdolar4UOnboarding()" disabled><i class="ti ti-wand"></i> Basisscore erstellen</button>
+    </div>
+  </div>
+</div>
+
+<div id="adolar4u-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-primary);border:0.5px solid var(--border-medium);border-radius:12px;padding:28px 32px;width:520px;max-width:94vw;position:relative">
+    <button onclick="$('adolar4u-modal').style.display='none'" style="position:absolute;top:12px;right:16px;background:none;border:none;color:var(--text-secondary);font-size:18px;cursor:pointer">✕</button>
+    <div style="font-size:17px;font-weight:700;color:var(--text-primary);margin-bottom:4px"><i class="ti ti-sparkles" style="color:var(--accent)"></i> Adolar4U</div>
+    <p id="adolar4u-available" style="font-size:12px;line-height:1.5;color:var(--text-tertiary)"></p>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:13px 16px;align-items:center;font-size:13px;color:var(--text-secondary);margin:18px 0">
+      <label for="adolar4u-enabled">Persönliches Lernen aktivieren</label><input id="adolar4u-enabled" type="checkbox">
+      <label for="adolar4u-paused">Lernen vorübergehend pausieren</label><input id="adolar4u-paused" type="checkbox">
+      <label for="adolar4u-collaborative">Aggregierte Signale anderer Benutzer verwenden (in Vorbereitung)</label><input id="adolar4u-collaborative" type="checkbox">
+    </div>
+    <label for="adolar4u-discovery" style="display:block;font-size:13px;color:var(--text-secondary);margin-bottom:7px">Überraschungsanteil: <strong id="adolar4u-discovery-value">40%</strong></label>
+    <input id="adolar4u-discovery" type="range" min="0" max="50" value="15" style="width:100%" oninput="$('adolar4u-discovery-value').textContent=this.value+'%'">
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:22px;flex-wrap:wrap">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="radio-secondary-btn" onclick="openAdolar4UHistory()"><i class="ti ti-history"></i> Lernhistorie</button>
+        <button class="radio-secondary-btn" onclick="deleteAdolar4UProfile()"><i class="ti ti-trash"></i> Lerndaten löschen</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="radio-secondary-btn" onclick="$('adolar4u-modal').style.display='none'">Abbrechen</button>
+        <button class="radio-primary-btn" onclick="saveAdolar4USettings()"><i class="ti ti-device-floppy"></i> Speichern</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="adolar4u-history-modal" style="display:none;position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.68);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-primary);border:.5px solid var(--border-medium);border-radius:12px;padding:24px 28px;width:920px;max-width:96vw;max-height:92vh;overflow:auto;position:relative">
+    <button onclick="$('adolar4u-history-modal').style.display='none'" style="position:absolute;top:12px;right:16px;background:none;border:none;color:var(--text-secondary);font-size:18px;cursor:pointer">✕</button>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-right:24px;flex-wrap:wrap">
+      <div>
+        <div style="font-size:17px;font-weight:700;color:var(--text-primary)"><i class="ti ti-history" style="color:var(--accent)"></i> Adolar4U-Lernhistorie</div>
+        <p style="font-size:12px;color:var(--text-tertiary);margin:5px 0 0">Warum Titel vorgeschlagen wurden und wie du darauf reagiert hast.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <label style="font-size:12px;color:var(--text-secondary)">Zeitraum
+          <select id="adolar4u-history-days" onchange="loadAdolar4UHistory()" style="margin-left:6px;background:var(--bg-secondary);color:var(--text-primary);border:.5px solid var(--border-medium);border-radius:6px;padding:5px 8px">
+            <option value="7">7 Tage</option><option value="14">14 Tage</option><option value="30">30 Tage</option><option value="60">60 Tage</option>
+          </select>
+        </label>
+        <button class="radio-secondary-btn" onclick="exportAdolar4UHistory()" title="Vollständige Lerndaten des gewählten Zeitraums herunterladen">
+          <i class="ti ti-file-export"></i> Analyse-Export
+        </button>
+      </div>
+    </div>
+    <div id="adolar4u-history-loading" style="padding:30px;text-align:center;color:var(--text-tertiary)">Lernhistorie wird geladen …</div>
+    <div id="adolar4u-history-summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:20px 0"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+      <section class="a4u-history-section">
+        <h3>Kandidatengruppen</h3>
+        <div style="display:grid;grid-template-columns:minmax(110px,1fr) 52px 58px 76px;gap:8px;font-size:10px;text-transform:uppercase;color:var(--text-tertiary);padding-bottom:4px"><span>Gruppe</span><span>Anzahl</span><span>Anteil</span><span>Ø gehört</span></div>
+        <div id="adolar4u-history-buckets"></div>
+      </section>
+      <section class="a4u-history-section">
+        <h3>Durchschnittliche positive Einflüsse</h3>
+        <div id="adolar4u-history-positive"></div>
+      </section>
+      <section class="a4u-history-section">
+        <h3>Durchschnittliche Abzüge</h3>
+        <div id="adolar4u-history-negative"></div>
+      </section>
+      <section class="a4u-history-section">
+        <h3>Aktuelles Geschmacksprofil</h3>
+        <div id="adolar4u-profile-current" style="font-size:12px;line-height:1.45;color:var(--text-secondary)"></div>
+      </section>
+    </div>
+    <section class="a4u-history-section" style="margin-top:14px">
+      <h3>Veränderung im gewählten Zeitraum</h3>
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px"><strong>Künstler</strong><div id="adolar4u-profile-artists" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"></div></div>
+      <div style="font-size:12px;color:var(--text-secondary)"><strong>Genres</strong><div id="adolar4u-profile-genres" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"></div></div>
+    </section>
+    <section class="a4u-history-section" style="margin-top:14px">
+      <h3>Letzte Entscheidungen</h3>
+      <div id="adolar4u-history-empty" style="display:none;padding:18px 0;color:var(--text-tertiary)">Für diesen Zeitraum liegen noch keine Empfehlungen vor.</div>
+      <div id="adolar4u-history-list"></div>
+    </section>
+    <p id="adolar4u-history-retention" style="font-size:11px;color:var(--text-tertiary);margin:14px 0 0"></p>
+  </div>
+</div>
+
+<style>
+  .a4u-history-card,.a4u-history-section{background:var(--bg-card);border:.5px solid var(--border-subtle);border-radius:9px;padding:12px}
+  .a4u-history-card{display:flex;flex-direction:column;gap:3px}.a4u-history-card strong{font-size:19px;color:var(--text-primary)}.a4u-history-card span{font-size:11px;color:var(--text-tertiary)}
+  .a4u-history-section h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-tertiary);margin:0 0 10px}
+  @media(max-width:640px) { #adolar4u-history-modal>div{padding:20px 14px!important}.a4u-history-card{padding:9px}#adolar4u-history-list summary{grid-template-columns:1fr!important} }
+</style>
+
+<div id="playlist-editor-modal" role="dialog" aria-modal="true" aria-labelledby="ple-heading">
+  <div id="playlist-editor-shell" style="position:relative">
+    <header class="ple-header">
+      <strong id="ple-heading">PLAYLIST EDITOR</strong>
+      <span id="ple-edit-label" style="color:var(--text-tertiary);font-size:12px"></span>
+      <span class="ple-spacer"></span>
+      <button class="ple-secondary" type="button" onclick="closePlaylistEditor()">Schließen</button>
+    </header>
+    <div class="ple-body">
+      <section class="ple-left" aria-label="Bibliothek und Filter">
+        <div class="ple-tools">
+          <details class="ple-tool" open>
+            <summary>Track-Suche</summary>
+            <div class="ple-tool-content">
+              <div class="ple-field-stack">
+                <input class="ple-input" id="ple-search-title" placeholder="Track" autocomplete="off">
+                <input class="ple-input" id="ple-search-artist" placeholder="Künstler" autocomplete="off">
+                <input class="ple-input" id="ple-search-album" placeholder="Album" autocomplete="off">
+              </div>
+            </div>
+          </details>
+          <details class="ple-tool">
+            <summary>Regel-Playlist</summary>
+            <div class="ple-tool-content">
+              <div class="smart-rule-mode" role="group" aria-label="Regelmodus">
+                <button id="ple-rule-mode-normal" class="smart-rule-mode-btn active" type="button" onclick="pleSetRuleMode('normal')">Normale Regeln</button>
+                <button id="ple-rule-mode-smart" class="smart-rule-mode-btn" type="button" onclick="pleSetRuleMode('smart')">Smarte Eingabe</button>
+              </div>
+              <div id="ple-normal-rule-editor">
+                <div class="ple-rule-group">
+                  <div class="ple-rule-head"><span>Alle der folgenden</span>
+                    <button class="ple-mini-btn" type="button" onclick="pleAddRule('all')">+ Regel</button></div>
+                  <div id="ple-rules-all"></div>
+                </div>
+                <div class="ple-rule-group">
+                  <div class="ple-rule-head"><span>Eines der folgenden</span>
+                    <button class="ple-mini-btn" type="button" onclick="pleAddRule('any')">+ Regel</button></div>
+                  <div id="ple-rules-any"></div>
+                </div>
+              </div>
+              <div id="ple-smart-rule-editor" class="smart-rule-panel" style="display:none">
+                <label for="ple-smart-rule-text">Beschreibe die gewünschten Titel</label>
+                <textarea id="ple-smart-rule-text" class="smart-rule-text" rows="5" maxlength="2000" placeholder="Album enthält Bravo oder Ronny und Jahrzehnt ist 1980 oder 1990 und Genre ist Hiphop oder Rap"></textarea>
+                <button class="ple-primary ple-wide" type="button" onclick="pleGenerateSmartRules()">Regeln erzeugen</button>
+                <div id="ple-smart-rule-interpretation" class="smart-rule-interpretation"></div>
+              </div>
+              <button class="ple-primary ple-wide" type="button" onclick="pleRunPreview()">Regeln anwenden</button>
+            </div>
+          </details>
+          <details class="ple-tool">
+            <summary>Playlist-Import</summary>
+            <div class="ple-tool-content">
+              <div class="ple-note" style="margin-top:0">Portable <b>.adolarplaylist</b>-Dateien aus Adolar Web oder Adolar Disco importieren.</div>
+              <input id="ple-import-file" type="file" accept=".adolarplaylist,.json,application/json" hidden>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px">
+                <button class="ple-mini-btn" type="button" onclick="pleChooseImport('replace')">Ersetzen</button>
+                <button class="ple-mini-btn" type="button" onclick="pleChooseImport('append')">Anhängen</button>
+              </div>
+              <div id="ple-import-status" class="ple-note"></div>
+            </div>
+          </details>
+        </div>
+        <div class="ple-results" id="ple-results">
+          <div class="ple-empty">Track-Suche oder Regeln verwenden.</div>
+        </div>
+        <div class="ple-add-all">
+          <button class="ple-secondary" id="ple-add-all" type="button" onclick="pleAddAll()" disabled>+ Alle gefilterten hinzufügen</button>
+        </div>
+      </section>
+      <section class="ple-right" aria-label="Playlist-Zusammenstellung">
+        <div class="ple-playlist-head">
+          <span id="ple-track-count">Playlist (0 Tracks)</span>
+          <button class="ple-secondary" type="button" onclick="pleShuffle()">Mischen</button>
+          <button class="ple-danger" type="button" onclick="pleClear()">Leeren</button>
+        </div>
+        <div class="ple-tracks" id="ple-tracks">
+          <div class="ple-empty">Noch keine Tracks. Links suchen oder unten zufällig auffüllen.</div>
+        </div>
+        <div class="ple-fill">
+          <div class="ple-fill-row">
+            <span style="font-size:12px;color:var(--text-secondary)">Tracks auffüllen:</span>
+            <input class="ple-input" id="ple-fill-count" type="number" value="50" min="1" max="500">
+            <button class="ple-primary" id="ple-fill-button" type="button" onclick="pleFill()">Zufällig auffüllen</button>
+          </div>
+          <div class="ple-note">Verwendet die aktuelle Suche und die Regeln.</div>
+        </div>
+        <footer class="ple-actions">
+          <span id="ple-status"></span><span class="ple-spacer"></span>
+          <button class="ple-secondary" type="button" onclick="pleExportEditor()">Playlist exportieren</button>
+          <button class="ple-secondary" type="button" onclick="closePlaylistEditor()">Abbrechen</button>
+          <button class="ple-primary" type="button" onclick="pleOpenSaveDialog()">Speichern</button>
+        </footer>
+      </section>
+    </div>
+    <div id="ple-save-dialog">
+      <div class="ple-save-card">
+        <div style="font-weight:700;margin-bottom:10px">Playlist speichern</div>
+        <label for="ple-save-name" style="display:block;color:var(--text-secondary);font-size:12px;margin-bottom:5px">Name</label>
+        <input class="ple-input" id="ple-save-name" maxlength="120">
+        <div class="ple-type-options">
+          <label class="ple-type-option">
+            <input type="radio" name="ple-save-type" value="smart">
+            <span><b style="color:var(--text-primary)">Smart</b><br>Filter werden bei jedem Aufruf neu ausgeführt.</span>
+          </label>
+          <label class="ple-type-option">
+            <input type="radio" name="ple-save-type" value="static" checked>
+            <span><b style="color:var(--text-primary)">Statisch</b><br>Die aktuelle Trackliste bleibt unverändert gespeichert.</span>
+          </label>
+        </div>
+        <div id="ple-smart-note" class="ple-note">Bei Smart werden manuell gelöschte Titel und die Reihenfolge nicht gespeichert – entscheidend sind Suche und Regeln.</div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+          <button class="ple-secondary" type="button" onclick="$('ple-save-dialog').style.display='none'">Abbrechen</button>
+          <button class="ple-primary" id="ple-save-confirm" type="button" onclick="pleSave()">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="about-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:32px 40px;min-width:280px;text-align:center;position:relative">
+    <button onclick="document.getElementById('about-modal').style.display='none'" style="position:absolute;top:10px;right:14px;background:none;border:none;color:var(--text-secondary);font-size:18px;cursor:pointer;line-height:1">✕</button>
+    <img src="/static/logo.svg" width="48" height="48" alt="Adolar" style="margin-bottom:12px">
+    <div style="font-family:'Orbitron',sans-serif;font-size:1.3rem;font-weight:700;color:var(--accent);margin-bottom:4px">Adolar</div>
+    <div style="color:var(--text-secondary);font-size:var(--text-sm);margin-bottom:16px">Version v{{ app_version }}</div>
+    <div style="color:var(--text-secondary);font-size:var(--text-sm);margin-bottom:8px">(c) PolzeSoft 2026</div>
+    <a href="https://polze.net" target="_blank" style="color:var(--accent);font-size:var(--text-sm);display:block;margin-bottom:4px">https://polze.net</a>
+    <a href="mailto:adolar@polze.net" style="color:var(--accent);font-size:var(--text-sm)">adolar@polze.net</a>
+  </div>
+</div>
+</body>
+</html>
